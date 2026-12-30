@@ -8,7 +8,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url), scope = new URL(self.registration.scope);
-  if (e.request.method !== 'GET' || url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return;
+  if (e.request.method !== 'GET' || url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname) || url.pathname.startsWith('/.netlify/')) return;   // 公開先のスクリプトは保存しない
   const key = e.request.mode === 'navigate' ? scope.href : url.origin + url.pathname;
   const net = fetch(key, { cache: 'no-cache' }).then(async r => { if (r.ok && !r.redirected) await (await caches.open(CACHE)).put(key, r.clone()); return r; });
   e.waitUntil(net.catch(() => {}));

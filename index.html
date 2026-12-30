@@ -84,9 +84,14 @@ h1 { font-size: 20px; margin: 0; }
   .trade { order: 1; grid-template-columns: 1fr 1fr; } .q { min-height: 54px; } .q b { font-size: 19px; }
   .lot { grid-column: 1 / -1; grid-row: 2; flex-direction: row; align-items: center; } .lot > div { width: 116px; } .lot button { min-height: 36px; } .lot small { flex: 1; }
   #strip { order: 2; flex: 1; min-height: 0; height: auto; flex-direction: column; } #posBtn { min-height: 0; padding: 4px 8px; font-size: 11px; overflow-y: auto; display: flex; flex-direction: column; justify-content: flex-start; }
+  #posBtn .total { order: -1; }   /* 含み損益は件数が増えても隠れないよう一番上に */
   #closeBtn { min-height: 38px; padding: 2px; } .tools { order: 3; } .tools button { min-height: 36px; }
 }
 @media (orientation: portrait) { .zoom { display: none; } }
+
+/* 公開先が右下に出すバッジ（202x64）とボタンが重ならないように空けておく */
+body.host-badge #ctrl { padding-bottom: calc(6px + max(0px, 64px - env(safe-area-inset-bottom))); }
+body.host-badge #home, body.host-badge #sheetBody { padding-bottom: calc(env(safe-area-inset-bottom) + 76px); }
 
 /* ---- シート・ダイアログ ---- */
 .overlay { position: fixed; inset: 0; background: rgba(5,8,12,.7); display: flex; align-items: flex-end; justify-content: center; z-index: 20; }
@@ -545,7 +550,7 @@ function renderPanel() {
   $('lotV').textContent = prefs.lot + 'Lot';
   const avs = avgEntries(), tot = S.positions.reduce((a, p) => a + openPoints(p) * p.lot, 0);
   const each = LAND.matches ? S.positions.map(p => { const v = openPoints(p); return `<div><span><b class="${p.dir === 'buy' ? 'plus' : 'minus'}">${p.dir === 'buy' ? '買' : '売'}</b> ${p.lot}Lot @${fmtPx(p.entry)}</span><span class="${cls(v)}">${sign(v)}</span></div>`; }).join('') : '';
-  $('posBtn').innerHTML = avs.length ? each + avs.filter(a => !LAND.matches || a.n > 1).map(a => { const v = S.positions.filter(p => p.dir === a.dir).reduce((x, p) => x + openPoints(p) * p.lot, 0); return `<div><span><b class="${a.dir === 'buy' ? 'plus' : 'minus'}">${a.dir === 'buy' ? '買' : '売'}</b> ${a.lots}Lot ${a.n > 1 ? LAND.matches ? '平均' : `平均(${a.n}回) ` : '@'}${fmtPx(a.price)}</span><span class="${cls(v)}">${sign(f1(v / a.lots))} pips</span></div>`; }).join('') + (avs.length === 1 || LAND.matches ? `<div><span class="muted">含み損益</span><b class="${cls(tot)}">${sign(tot)} 円</b></div>` : '') : '<span class="muted">ポジションなし</span>';
+  $('posBtn').innerHTML = avs.length ? each + avs.filter(a => !LAND.matches || a.n > 1).map(a => { const v = S.positions.filter(p => p.dir === a.dir).reduce((x, p) => x + openPoints(p) * p.lot, 0); return `<div><span><b class="${a.dir === 'buy' ? 'plus' : 'minus'}">${a.dir === 'buy' ? '買' : '売'}</b> ${a.lots}Lot ${a.n > 1 ? LAND.matches ? '平均' : `平均(${a.n}回) ` : '@'}${fmtPx(a.price)}</span><span class="${cls(v)}">${sign(f1(v / a.lots))} pips</span></div>`; }).join('') + (avs.length === 1 || LAND.matches ? `<div class="total"><span class="muted">含み損益</span><b class="${cls(tot)}">${sign(tot)} 円</b></div>` : '') : '<span class="muted">ポジションなし</span>';
   $('closeBtn').disabled = S.ended || !S.positions.length;
   if (sheetKind === 'menu') document.querySelectorAll('[data-pt]').forEach(el => { const p = S.positions.find(x => x.id === +el.dataset.pt); if (p) { const v = openPoints(p); el.textContent = sign(v); el.className = cls(v); } });
 }
@@ -761,6 +766,8 @@ $('endBtn').onclick = async () => {
 document.addEventListener('visibilitychange', () => { if (document.hidden && S) setPlaying(false); });
 window.addEventListener('pagehide', () => { if (S) setPlaying(false); });
 new ResizeObserver(draw).observe($('charts'));
+const markBadge = () => document.body.classList.toggle('host-badge', !!document.getElementById('nl-badge-frame'));
+new MutationObserver(markBadge).observe(document.body, { childList: true }); markBadge();
 
 // ---------- ホーム ----------
 async function goHome() { S = null; $('play').hidden = true; $('home').hidden = false; await refreshHome(); }
